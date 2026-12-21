@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="https://github.com/titan717/vaani/releases/latest">Download</a> ·
-  <a href="https://vaani-voice.vercel.app">Website</a> ·
+  <a href="https://vaani-types.vercel.app">Website</a> ·
   <a href="docs/RESEARCH.md">Research</a> ·
   <a href="docs/SECURITY-AUDIT.md">Security audit</a>
 </p>

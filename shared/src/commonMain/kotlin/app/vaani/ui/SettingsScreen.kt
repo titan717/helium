@@ -196,7 +196,7 @@ fun SettingsScreen(app: AppController, pad: PaddingValues, notify: (String) -> U
                 Text("Copyright © 2026 Vaani contributors. All rights reserved. Source available for review.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GhostButton("Website", { app.platform.openUrl("https://vaani-voice.vercel.app") })
+                    GhostButton("Website", { app.platform.openUrl("https://vaani-types.vercel.app") })
                     GhostButton("Source", { app.platform.openUrl("https://github.com/titan717/vaani") })
                     GhostButton("Replay onboarding", { app.repo.updateSettings { it.copy(onboarded = false) } })
                 }
