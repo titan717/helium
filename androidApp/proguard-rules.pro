@@ -1,0 +1,10 @@
+-keepattributes *Annotation*, InnerClasses, Signature
+-dontnote kotlinx.serialization.**
+-keep,includedescriptorclasses class app.vaani.**$$serializer { *; }
+-keepclassmembers class app.vaani.** { *** Companion; }
+-keepclasseswithmembers class app.vaani.** { kotlinx.serialization.KSerializer serializer(...); }
+-dontwarn org.slf4j.**
+-dontwarn java.lang.management.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
