@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Modifier
 import app.vaani.ui.HeliumApp
+import app.vaani.ui.Tab
 
 class MainActivity : ComponentActivity() {
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -18,8 +19,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = (application as VaaniApplication)
+        val startTab = intent.getStringExtra("tab")?.let { requested ->
+            Tab.entries.firstOrNull { it.name.equals(requested, ignoreCase = true) }
+        } ?: Tab.Home
         app.platform.attach(this) { perm -> permissionLauncher.launch(perm) }
-        setContent { Box(Modifier.fillMaxSize().safeDrawingPadding()) { HeliumApp(app.controller) } }
+        setContent { Box(Modifier.fillMaxSize().safeDrawingPadding()) { HeliumApp(app.controller, startTab) } }
     }
 
     override fun onResume() {

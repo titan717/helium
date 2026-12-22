@@ -356,7 +356,7 @@ function setupOrbit() {
       const s = f / (f - z);
       const depth = (Math.cos(th) + 1) / 2;
       el.style.transform = `translate3d(${(x * s).toFixed(1)}px, ${(y * s).toFixed(1)}px, 0) scale(${(s * 0.92 * k).toFixed(3)})`;
-      el.style.opacity = (0.18 + depth * 0.82).toFixed(2);
+      el.style.opacity = (0.65 + depth * 0.35).toFixed(2);
       el.classList.toggle('back', depth < 0.55);
       el.style.zIndex = String(depth > 0.5 ? 20 + Math.round(depth * 10) : Math.round(depth * 9));
     });

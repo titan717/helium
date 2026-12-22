@@ -55,6 +55,8 @@ data class HistoryItem(
     /** Path of retained audio for retry after failure. Null when deleted or never kept. */
     val audioPath: String? = null,
     val kind: String = "dictation",
+    val context: String? = null,
+    val category: AppCategory? = null,
 ) {
     val words: Int get() = countWords(finalText)
 }

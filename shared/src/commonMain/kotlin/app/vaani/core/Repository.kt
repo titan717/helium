@@ -152,7 +152,7 @@ class Repository(private val files: FileStore, val secrets: SecretStore, private
 
     fun exportAll(): String = json.encodeToString(
         ExportBundle.serializer(),
-        ExportBundle(_settings.value, _dictionary.value, _snippets.value, _history.value.map { it.copy(audioPath = null) }),
+        ExportBundle(_settings.value, _dictionary.value, _snippets.value, _history.value.map { it.copy(audioPath = null, context = null) }),
     )
 
     fun importAll(text: String) {
@@ -161,7 +161,25 @@ class Repository(private val files: FileStore, val secrets: SecretStore, private
         val b = json.decodeFromString(ExportBundle.serializer(), text)
         setDictionary(b.dictionary.take(MAX_ENTRIES).map { e -> e.copy(word = e.word.take(100), misspellings = e.misspellings.take(20).map { it.take(100) }) })
         setSnippets(b.snippets.take(MAX_ENTRIES))
-        updateSettings { b.settings.copy(onboarded = it.onboarded) }
+        val importedSettings = if (b.settings.schema < 2) {
+            b.settings.copy(
+                schema = 2,
+                historyRetention = if (!b.settings.saveHistory) HistoryRetention.Never else b.settings.historyRetention,
+            )
+        } else b.settings
+        updateSettings { importedSettings.copy(onboarded = it.onboarded) }
+        _history.value.forEach { it.audioPath?.let(files::delete) }
+        _history.value = b.history.take(MAX_HISTORY).map {
+            it.copy(
+                rawText = it.rawText.take(100_000),
+                finalText = it.finalText.take(100_000),
+                error = it.error?.take(2_000),
+                audioPath = null,
+                context = it.context?.take(10_000),
+            )
+        }
+        pruneHistory()
+        persistHistory()
     }
 
     private fun persistHistory() = save("history.json", ListSerializer(HistoryItem.serializer()), _history.value)

@@ -124,12 +124,29 @@ class DictationEngine(
         val path = item.audioPath ?: return
         val wav = repo.readAudio(path) ?: return
         val pcm = Wav.decodePcm(wav)
-        job = scope.launch { process(Recording(pcm, peak = Levels.peak(pcm)), target, null, existing = item) }
+        job = scope.launch {
+            process(
+                Recording(pcm, peak = Levels.peak(pcm)),
+                target,
+                item.context,
+                existing = item,
+                voiceIntent = voiceIntentForHistoryKind(item.kind),
+                categoryOverride = item.category,
+            )
+        }
     }
 
-    private suspend fun process(rec: Recording, target: TextSink, selection: String?, existing: HistoryItem?, voiceIntent: VoiceIntent = VoiceIntent.Dictate, hint: String? = null) {
+    private suspend fun process(
+        rec: Recording,
+        target: TextSink,
+        selection: String?,
+        existing: HistoryItem?,
+        voiceIntent: VoiceIntent = VoiceIntent.Dictate,
+        hint: String? = null,
+        categoryOverride: AppCategory? = null,
+    ) {
         val base = repo.settings.value
-        val category = AppCategory.of(hint)
+        val category = categoryOverride ?: AppCategory.of(hint)
         val style = base.styleFor(category)
         val settings = base.copy(cleanupMode = style.mode, tone = style.tone)
         val command = voiceIntent == VoiceIntent.Command || (selection != null && voiceIntent == VoiceIntent.Dictate)
@@ -191,7 +208,7 @@ class DictationEngine(
             val item = HistoryItem(
                 id = id, createdAtMillis = existing?.createdAtMillis ?: now(), rawText = raw, finalText = final,
                 durationMillis = rec.durationMillis, latencyMillis = latency, mode = settings.cleanupMode,
-                language = settings.language, kind = when { voiceIntent == VoiceIntent.Assistant -> "assistant"; voiceIntent == VoiceIntent.Translate -> "translate"; command -> "command"; else -> "dictation" },
+                language = settings.language, kind = historyKind(voiceIntent, command), category = category,
             )
             if (existing != null) repo.replaceHistory(item) else repo.addHistory(item)
             _state.value = DictationState.Done(final, inserted, note ?: if (!inserted) "Copied to clipboard. Paste with Ctrl/Cmd+V." else null)
@@ -201,13 +218,15 @@ class DictationEngine(
             val keep = settings.keepFailedAudio && ge?.isAuth != true
             val path = if (keep) runCatching { repo.saveAudio(id, wav) }.getOrNull() else null
             val msg = ge?.message ?: "Network problem: couldn't reach Groq."
+            val retryPath = path ?: existing?.audioPath
             val item = HistoryItem(
                 id = id, createdAtMillis = existing?.createdAtMillis ?: now(), rawText = raw, finalText = "",
                 durationMillis = rec.durationMillis, latencyMillis = now() - t0, mode = settings.cleanupMode,
-                error = msg, audioPath = path ?: existing?.audioPath,
+                error = msg, audioPath = retryPath, kind = historyKind(voiceIntent, command),
+                context = selection.takeIf { retryPath != null }, category = category,
             )
             if (existing != null) repo.replaceHistory(item) else repo.addHistory(item)
-            _state.value = DictationState.Failed(msg, canRetry = path != null, needsKey = ge?.isAuth == true)
+            _state.value = DictationState.Failed(msg, canRetry = retryPath != null, needsKey = ge?.isAuth == true)
             if (settings.playSounds) playCue(Cue.Error)
             scheduleReset(5000)
         }
@@ -247,5 +266,19 @@ class DictationEngine(
         }
     }
 
+    private fun historyKind(intent: VoiceIntent, command: Boolean): String = when {
+        intent == VoiceIntent.Assistant -> "assistant"
+        intent == VoiceIntent.Translate -> "translate"
+        command -> "command"
+        else -> "dictation"
+    }
+
     private fun newId(): String = now().toString(36) + Random.nextLong().toULong().toString(36).take(6)
+}
+
+internal fun voiceIntentForHistoryKind(kind: String): VoiceIntent = when (kind) {
+    "assistant" -> VoiceIntent.Assistant
+    "translate" -> VoiceIntent.Translate
+    "command" -> VoiceIntent.Command
+    else -> VoiceIntent.Dictate
 }
