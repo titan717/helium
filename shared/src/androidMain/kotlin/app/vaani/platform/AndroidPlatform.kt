@@ -112,7 +112,7 @@ class AndroidRecorder : Recorder {
         val r = try {
             AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min, 3200) * 2)
         } catch (e: SecurityException) {
-            throw MicrophoneException("Microphone permission is off. Allow it in Vaani's setup.")
+            throw MicrophoneException("Microphone permission is off. Allow it in Helium's setup.")
         }
         if (r.state != AudioRecord.STATE_INITIALIZED) { r.release(); throw MicrophoneException("Couldn't open the microphone. Another app may be using it.") }
         r.startRecording()

@@ -32,7 +32,7 @@ class GroqException(val status: Int, val code: String?, message: String) : Excep
 }
 
 /**
- * Minimal Groq API client. Talks directly to api.groq.com with the user's own key; Vaani has no server.
+ * Minimal Groq API client. Talks directly to api.groq.com with the user's own key; Helium has no server.
  * The key is sent only in the Authorization header and never logged.
  */
 class GroqClient(

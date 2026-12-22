@@ -39,7 +39,7 @@ class HotkeyManager {
             available = true
         } catch (e: NativeHookException) {
             available = false
-            error = if (OS.isMac) "Allow Vaani under System Settings → Privacy & Security → Accessibility, then restart Vaani."
+            error = if (OS.isMac) "Allow Helium under System Settings → Privacy & Security → Accessibility, then restart Helium."
             else if (OS.isWayland) "Global shortcuts need an X11 session or XWayland focus on Wayland."
             else e.message
         } catch (e: Throwable) {

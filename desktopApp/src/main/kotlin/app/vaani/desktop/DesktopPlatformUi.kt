@@ -40,21 +40,21 @@ class DesktopPlatformUi(
         if (OS.isMac) {
             add(PermissionStep(
                 "accessibility", "Accessibility",
-                "Lets Vaani notice your shortcut and paste text into the app you're using. Vaani never reads your keystrokes.",
+                "Lets Helium notice your shortcut and paste text into the app you're using. Helium never reads your keystrokes.",
                 "Open settings", isGranted = { MacAx.isTrusted() }, request = { MacAx.prompt() },
             ))
         }
         add(PermissionStep(
             "microphone", "Microphone",
-            if (OS.isMac) "macOS asks the first time Vaani listens. Audio is sent to Groq only while you hold the shortcut."
-            else "Vaani listens only while you hold the shortcut. Audio is sent to Groq for transcription and not stored.",
+            if (OS.isMac) "macOS asks the first time Helium listens. Audio is sent to Groq only while you hold the shortcut."
+            else "Helium listens only while you hold the shortcut. Audio is sent to Groq for transcription and not stored.",
             "Test microphone", isGranted = { MicCheck.ok }, request = { MicCheck.test() },
         ))
         if (OS.isWayland) add(PermissionStep(
             "wayland", "Wayland paste helper",
-            "On Wayland, install wtype or ydotool so Vaani can paste. Without it, text is copied and you press Ctrl+V.",
+            "On Wayland, install wtype or ydotool so Helium can paste. Without it, text is copied and you press Ctrl+V.",
             "How to install", isGranted = { listOf("wtype", "ydotool").any { t -> System.getenv("PATH").orEmpty().split(':').any { File(it, t).canExecute() } } },
-            request = { openUrl("https://github.com/titan717/vaani#linux-wayland") }, optional = true,
+            request = { openUrl("https://github.com/titan717/helium#linux-wayland") }, optional = true,
         ))
     }
 
@@ -184,7 +184,7 @@ object Autostart {
                     val f = File(System.getenv("XDG_CONFIG_HOME") ?: "$home/.config", "autostart/vaani.desktop")
                     if (enabled) {
                         f.parentFile.mkdirs()
-                        f.writeText("[Desktop Entry]\nType=Application\nName=Vaani\nExec=\"$path\" --background\nX-GNOME-Autostart-enabled=true\n")
+                        f.writeText("[Desktop Entry]\nType=Application\nName=Helium\nExec=\"$path\" --background\nX-GNOME-Autostart-enabled=true\n")
                     } else f.delete()
                 }
             }

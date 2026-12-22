@@ -60,11 +60,11 @@ enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun HeliumApp(app: AppController) {
+fun HeliumApp(app: AppController, startTab: Tab = Tab.Home) {
     val settings by app.repo.settings.collectAsState()
     HeliumTheme(settings.theme, settings.reduceMotion) {
         AnimatedContent(settings.onboarded, transitionSpec = { fadeIn(tween(500)) togetherWith fadeOut(tween(250)) }) { onboarded ->
-            if (!onboarded) Onboarding(app) else MainShell(app)
+            if (!onboarded) Onboarding(app) else MainShell(app, startTab)
         }
     }
 }

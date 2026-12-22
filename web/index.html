@@ -149,7 +149,30 @@
             <p>Hold <span class="keys"><kbd data-os-k1>Ctrl</kbd><kbd data-os-k2>Win</kbd></span> and talk. Let go, and the text is pasted into the focused field. Helium puts your clipboard back afterwards.</p>
           </div>
           <div class="pf-panel" id="pf-android" role="tabpanel" aria-labelledby="pf-android-tab" hidden>
-            <p>A small bubble shows up only while you're typing, and never on password fields. Tap it to talk, hold it for push-to-talk, drag it wherever you like. Size and opacity are yours to set.</p>
+            <p>A small bubble appears only while a text field is focused, never on password fields. Tap to start or stop dictation. Long-press for Assistant, Translate and Settings; drag it to the nearest screen edge. Adjust its size and opacity in Settings.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANDROID BUBBLE -->
+    <section class="section android-bubble" id="android-bubble" aria-labelledby="android-bubble-title">
+      <div class="wrap android-bubble-grid">
+        <div class="reveal">
+          <h2 id="android-bubble-title">A bubble that <span class="accent">stays out of the way</span></h2>
+          <p class="lede">On Android, Helium appears when a text box is focused and hides on password fields. No keyboard switch, no leaving the app you're in.</p>
+          <ul class="android-bubble-points">
+            <li><strong>Tap</strong><span>Start or stop dictation.</span></li>
+            <li><strong>Long-press</strong><span>Open Assistant, Translate or Settings.</span></li>
+            <li><strong>Drag</strong><span>Move it to the nearest screen edge. Set its size and opacity to suit you.</span></li>
+          </ul>
+        </div>
+        <div class="bubble-preview reveal" role="img" aria-label="Helium bubble beside an Android message field, with Assistant, Translate and Settings options">
+          <div class="bubble-device" aria-hidden="true">
+            <p class="bubble-device-title">Messages</p>
+            <p class="bubble-message">See you at six?</p>
+            <div class="bubble-input"><span>Message</span><span class="bubble-orb">H</span></div>
+            <div class="bubble-menu"><span>Assistant</span><span>Translate</span><span>Settings</span></div>
           </div>
         </div>
       </div>
@@ -447,6 +470,10 @@
           <details class="reveal">
             <summary>Why does the Android app need accessibility access?</summary>
             <p>It's how Helium types into the text box you're using. It skips password fields and doesn't read your screen.</p>
+          </details>
+          <details class="reveal">
+            <summary>Can I upgrade from Vaani?</summary>
+            <p>Yes. On Android and desktop, Helium carries over your settings, dictionary and history. The Android and Windows app identifiers and the macOS app ID are unchanged, so those installs upgrade in place. On Linux, remove the old Vaani package manually before installing Helium.</p>
           </details>
           <details class="reveal">
             <summary>Can I read the code?</summary>
