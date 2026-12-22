@@ -47,41 +47,41 @@ kotlin.sourceSets["main"].kotlin.srcDir(generateVersion)
 compose.desktop {
     application {
         mainClass = "app.vaani.desktop.MainKt"
-        jvmArgs += listOf("-Xmx384m", "-Dapple.awt.application.name=Vaani", "-Dsun.java2d.uiScale.enabled=true")
+        jvmArgs += listOf("-Xmx384m", "-Dapple.awt.application.name=Helium", "-Dsun.java2d.uiScale.enabled=true")
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Rpm)
-            packageName = "Vaani"
+            packageName = "Helium"
             packageVersion = appVersion
-            description = "Voice dictation for every app. Speak, Vaani types."
-            vendor = "Vaani"
-            copyright = "Copyright (c) 2026 Vaani contributors. All rights reserved."
+            description = "Voice typing for every app. Lighter than typing."
+            vendor = "Helium"
+            copyright = "Copyright (c) 2026 Helium contributors. All rights reserved."
             licenseFile.set(rootProject.file("LICENSE"))
             modules("java.instrument", "java.management", "java.naming", "java.net.http", "jdk.crypto.ec", "jdk.unsupported", "java.desktop", "java.prefs", "java.logging")
             macOS {
                 bundleID = "app.vaani.desktop"
-                iconFile.set(project.file("icons/vaani.icns"))
-                dockName = "Vaani"
+                iconFile.set(project.file("icons/helium.icns"))
+                dockName = "Helium"
                 infoPlist {
                     extraKeysRawXml = """
                         <key>NSMicrophoneUsageDescription</key>
-                        <string>Vaani listens only while you hold your dictation shortcut, to turn your speech into text.</string>
+                        <string>Helium listens only while you hold your dictation shortcut, to turn your speech into text.</string>
                         <key>LSApplicationCategoryType</key>
                         <string>public.app-category.productivity</string>
                     """.trimIndent()
                 }
             }
             windows {
-                iconFile.set(project.file("icons/vaani.ico"))
-                menuGroup = "Vaani"
+                iconFile.set(project.file("icons/helium.ico"))
+                menuGroup = "Helium"
                 upgradeUuid = "8B0B2B5E-9C38-4C1B-9A55-1E5A6F2D7C11"
                 perUserInstall = true
                 shortcut = true
                 dirChooser = true
             }
             linux {
-                iconFile.set(project.file("icons/vaani.png"))
-                packageName = "vaani"
-                debMaintainer = "vaani@users.noreply.github.com"
+                iconFile.set(project.file("icons/helium.png"))
+                packageName = "helium"
+                debMaintainer = "helium@users.noreply.github.com"
                 menuGroup = "Utility"
                 appCategory = "Utility"
                 shortcut = true

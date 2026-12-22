@@ -17,6 +17,7 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.materialIconsExtended)
             implementation(compose.ui)
+            implementation(compose.components.resources)
             api(libs.ktor.core)
             api(libs.coroutines.core)
             api(libs.serialization.json)
@@ -38,7 +39,16 @@ kotlin {
                 implementation(libs.javakeyring)
             }
         }
+        val desktopTest by getting {
+            dependencies { implementation(compose.desktop.currentOs) }
+        }
     }
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "app.vaani.res"
+    generateResClass = always
 }
 
 android {

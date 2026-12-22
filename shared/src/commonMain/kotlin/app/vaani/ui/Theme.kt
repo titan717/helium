@@ -1,11 +1,10 @@
 package app.vaani.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -13,76 +12,103 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.vaani.core.ThemePref
+import app.vaani.res.Res
+import app.vaani.res.inter_medium
+import app.vaani.res.inter_regular
+import app.vaani.res.inter_semibold
+import app.vaani.res.outfit_bold
+import app.vaani.res.outfit_medium
+import app.vaani.res.outfit_semibold
+import org.jetbrains.compose.resources.Font
 
-/** Vaani palette: warm paper, deep ink, a single marigold accent. */
-object VaaniColors {
-    val Marigold = Color(0xFFE8730C)
-    val MarigoldDeep = Color(0xFFB85507)
-    val Ink = Color(0xFF16181D)
-    val Paper = Color(0xFFFAF7F2)
-    val PaperRaised = Color(0xFFFFFFFF)
-    val Line = Color(0xFFE7E1D7)
-    val Muted = Color(0xFF6B6760)
-    val Leaf = Color(0xFF2F7D5B)
-    val Rose = Color(0xFFC2413B)
-    val Night = Color(0xFF111214)
-    val NightRaised = Color(0xFF1B1C1F)
-    val NightLine = Color(0xFF2C2D31)
+/**
+ * Helium design tokens. Shared 1:1 with the website (web/src/styles). Deep near-black surfaces,
+ * one electric blue accent that glows, Outfit for display, Inter for reading.
+ */
+object He {
+    val Bg = Color(0xFF050608)
+    val Surface = Color(0xFF0D0F13)
+    val Raised = Color(0xFF15181E)
+    val Raised2 = Color(0xFF1B1F27)
+    val Line = Color(0x14FFFFFF)
+    val LineStrong = Color(0x24FFFFFF)
+    val Text = Color(0xFFF4F6FB)
+    val Muted = Color(0xFF9AA3B2)
+    val Faint = Color(0xFF5C6575)
+    val Accent = Color(0xFF2F6BFF)
+    val AccentHi = Color(0xFF5B8CFF)
+    val AccentSoft = Color(0xFF8FB4FF)
+    val AccentDeep = Color(0xFF0B32D9)
+    val Success = Color(0xFF3DDC97)
+    val Warn = Color(0xFFF5B942)
+    val Danger = Color(0xFFFF5A5F)
 }
 
-data class Extra(val line: Color, val muted: Color, val success: Color, val pill: Color, val pillText: Color)
-
-val LocalExtra = staticCompositionLocalOf { Extra(VaaniColors.Line, VaaniColors.Muted, VaaniColors.Leaf, VaaniColors.Ink, Color.White) }
-
-private val Light = lightColorScheme(
-    primary = VaaniColors.Marigold, onPrimary = Color.White,
-    primaryContainer = Color(0xFFFDE8D4), onPrimaryContainer = Color(0xFF5A2A00),
-    secondary = VaaniColors.Ink, onSecondary = Color.White,
-    background = VaaniColors.Paper, onBackground = VaaniColors.Ink,
-    surface = VaaniColors.PaperRaised, onSurface = VaaniColors.Ink,
-    surfaceVariant = Color(0xFFF3EEE6), onSurfaceVariant = VaaniColors.Muted,
-    surfaceContainer = Color(0xFFF5F1EA), surfaceContainerHigh = Color(0xFFEFE9E0),
-    outline = VaaniColors.Line, outlineVariant = VaaniColors.Line,
-    error = VaaniColors.Rose, onError = Color.White,
+class Extra(
+    val line: Color,
+    val muted: Color,
+    val success: Color,
+    val pill: Color,
+    val pillText: Color,
+    val faint: Color = He.Faint,
+    val raised: Color = He.Raised,
+    val warn: Color = He.Warn,
+    val reduceMotion: Boolean = false,
 )
 
-private val Dark = darkColorScheme(
-    primary = Color(0xFFF2913D), onPrimary = Color(0xFF2A1400),
-    primaryContainer = Color(0xFF4A2608), onPrimaryContainer = Color(0xFFFFDCC0),
-    secondary = Color(0xFFECE8E1), onSecondary = VaaniColors.Night,
-    background = VaaniColors.Night, onBackground = Color(0xFFECE8E1),
-    surface = VaaniColors.NightRaised, onSurface = Color(0xFFECE8E1),
-    surfaceVariant = Color(0xFF232428), onSurfaceVariant = Color(0xFFA6A29B),
-    surfaceContainer = Color(0xFF1F2023), surfaceContainerHigh = Color(0xFF26272B),
-    outline = VaaniColors.NightLine, outlineVariant = VaaniColors.NightLine,
-    error = Color(0xFFFF8A80), onError = Color(0xFF3B0000),
+val LocalExtra = staticCompositionLocalOf { Extra(He.Line, He.Muted, He.Success, He.Raised, He.Text) }
+
+private val scheme = darkColorScheme(
+    primary = He.Accent, onPrimary = Color.White,
+    primaryContainer = Color(0xFF0F1F4D), onPrimaryContainer = He.AccentSoft,
+    secondary = He.Raised, onSecondary = He.Text,
+    background = He.Bg, onBackground = He.Text,
+    surface = He.Surface, onSurface = He.Text,
+    surfaceVariant = He.Raised, onSurfaceVariant = He.Muted,
+    surfaceContainer = Color(0xFF090B0E), surfaceContainerHigh = He.Raised, surfaceContainerHighest = He.Raised2,
+    surfaceContainerLow = He.Surface, surfaceContainerLowest = He.Bg,
+    outline = He.LineStrong, outlineVariant = He.Line,
+    error = He.Danger, onError = Color.White,
+    inverseSurface = He.Text, inverseOnSurface = He.Bg,
 )
 
+@Composable
+fun outfit(): FontFamily = FontFamily(
+    Font(Res.font.outfit_medium, FontWeight.Medium),
+    Font(Res.font.outfit_semibold, FontWeight.SemiBold),
+    Font(Res.font.outfit_bold, FontWeight.Bold),
+)
+
+@Composable
+fun inter(): FontFamily = FontFamily(
+    Font(Res.font.inter_regular, FontWeight.Normal),
+    Font(Res.font.inter_medium, FontWeight.Medium),
+    Font(Res.font.inter_semibold, FontWeight.SemiBold),
+)
+
+@Composable
 private fun typography(): Typography {
-    val base = Typography()
-    val sans = FontFamily.Default
-    val serif = FontFamily.Serif
-    return base.copy(
-        displaySmall = TextStyle(fontFamily = serif, fontWeight = FontWeight.Normal, fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-0.5).sp),
-        headlineMedium = TextStyle(fontFamily = serif, fontWeight = FontWeight.Normal, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.3).sp),
-        headlineSmall = TextStyle(fontFamily = serif, fontWeight = FontWeight.Normal, fontSize = 23.sp, lineHeight = 30.sp),
-        titleLarge = TextStyle(fontFamily = sans, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, lineHeight = 26.sp),
-        titleMedium = TextStyle(fontFamily = sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 22.sp),
-        titleSmall = TextStyle(fontFamily = sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 18.sp),
-        bodyLarge = TextStyle(fontFamily = sans, fontSize = 15.sp, lineHeight = 23.sp),
-        bodyMedium = TextStyle(fontFamily = sans, fontSize = 14.sp, lineHeight = 21.sp),
-        bodySmall = TextStyle(fontFamily = sans, fontSize = 12.5.sp, lineHeight = 18.sp),
-        labelLarge = TextStyle(fontFamily = sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
-        labelMedium = TextStyle(fontFamily = sans, fontWeight = FontWeight.Medium, fontSize = 12.sp),
+    val display = outfit()
+    val body = inter()
+    fun d(size: Int, lh: Int, w: FontWeight = FontWeight.SemiBold, ls: Double = -0.02) =
+        TextStyle(fontFamily = display, fontWeight = w, fontSize = size.sp, lineHeight = lh.sp, letterSpacing = (size * ls).sp)
+    fun b(size: Int, lh: Int, w: FontWeight = FontWeight.Normal) =
+        TextStyle(fontFamily = body, fontWeight = w, fontSize = size.sp, lineHeight = lh.sp)
+    return Typography(
+        displayLarge = d(56, 60), displayMedium = d(44, 48), displaySmall = d(36, 40),
+        headlineLarge = d(32, 38), headlineMedium = d(28, 34), headlineSmall = d(22, 28),
+        titleLarge = d(20, 26, ls = -0.01), titleMedium = b(16, 22, FontWeight.SemiBold), titleSmall = b(14, 20, FontWeight.SemiBold),
+        bodyLarge = b(16, 24), bodyMedium = b(14, 21), bodySmall = b(12, 17),
+        labelLarge = b(14, 20, FontWeight.Medium), labelMedium = b(12, 16, FontWeight.Medium), labelSmall = b(11, 14, FontWeight.Medium),
     )
 }
 
+/** Helium is dark by design (the glow needs the dark); [pref] is accepted for v1 settings compatibility. */
 @Composable
-fun VaaniTheme(pref: ThemePref = ThemePref.System, content: @Composable () -> Unit) {
-    val dark = when (pref) { ThemePref.System -> isSystemInDarkTheme(); ThemePref.Light -> false; ThemePref.Dark -> true }
-    val extra = if (dark) Extra(VaaniColors.NightLine, Color(0xFFA6A29B), Color(0xFF5CC596), Color(0xFF26272B), Color(0xFFF4F1EC))
-    else Extra(VaaniColors.Line, VaaniColors.Muted, VaaniColors.Leaf, VaaniColors.Ink, Color.White)
-    androidx.compose.runtime.CompositionLocalProvider(LocalExtra provides extra) {
-        MaterialTheme(colorScheme = if (dark) Dark else Light, typography = typography(), content = content)
+fun HeliumTheme(pref: ThemePref = ThemePref.Dark, reduceMotion: Boolean = false, content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = scheme, typography = typography()) {
+        CompositionLocalProvider(LocalExtra provides Extra(He.Line, He.Muted, He.Success, He.Raised, He.Text, reduceMotion = reduceMotion)) {
+            content()
+        }
     }
 }

@@ -80,7 +80,72 @@ data class Settings(
     val launchAtLogin: Boolean = false,
     val theme: ThemePref = ThemePref.System,
     val customInstructions: String = "",
-)
+    // ---- Helium 2.0 additions. Every field has a default so v1 settings files still load.
+    /** Extra languages the user speaks. [language] stays the primary/auto setting. */
+    val languages: List<String> = emptyList(),
+    /** Target for Translate. Null means "second language in [languages], else English". */
+    val translateTarget: String? = null,
+    /** Per app-category overrides of [cleanupMode] and [tone]. Missing entries use the global style. */
+    val categoryStyles: Map<AppCategory, CategoryStyle> = emptyMap(),
+    val historyRetention: HistoryRetention = HistoryRetention.Keep,
+    val bubbleSize: Float = 1f,
+    val bubbleOpacity: Float = 1f,
+    val bubbleShrinkIdle: Boolean = true,
+    val bubbleDot: Boolean = false,
+    val bubbleShrinkSearch: Boolean = true,
+    val bubbleAlwaysVisible: Boolean = false,
+    val bubbleHintSeen: Boolean = false,
+    val reduceMotion: Boolean = false,
+    /** Bumped on migration so we only migrate once. */
+    val schema: Int = 1,
+) {
+    fun styleFor(category: AppCategory): CategoryStyle = categoryStyles[category] ?: CategoryStyle(cleanupMode, tone)
+
+    /** Language Translate writes into. */
+    fun translateLanguage(): String = translateTarget
+        ?: languages.firstOrNull { it != language }
+        ?: if (language == "en") "hi" else "en"
+}
+
+@Serializable
+data class CategoryStyle(val mode: CleanupMode = CleanupMode.Clean, val tone: Tone = Tone.Natural)
+
+/** Where the user is typing. Picked from the Android package name or the desktop window title. */
+@Serializable
+enum class AppCategory(val label: String, val blurb: String, val example: String) {
+    Personal("Personal messages", "WhatsApp, Telegram, Messages, Instagram", "hey are we still on for tonight? running 10 min late"),
+    Work("Work chat", "Slack, Teams, Discord, Google Chat", "Pushed the fix. Can someone review the PR before standup?"),
+    Email("Email", "Gmail, Outlook, Spark, Proton Mail", "Hi Priya,\n\nThanks for the update. I'll send the revised deck by Friday.\n\nBest,\nArjun"),
+    Other("Everything else", "Notes, docs, browsers and the rest", "Ideas for the launch: a short demo video, a waitlist and a changelog."),
+    ;
+
+    companion object {
+        private val personal = listOf("whatsapp", "telegram", "org.thoughtcrime", "signal", "messaging", "messages", "mms", "instagram", "facebook.orca", "messenger", "snapchat", "line", "viber", "imessage", "wechat", "kakao")
+        private val work = listOf("slack", "teams", "discord", "chat.google", "dynamite", "mattermost", "zoom", "webex", "lark", "rocket.chat", "linear", "jira")
+        private val email = listOf("gmail", "outlook", "mail", "spark", "proton", "thunderbird", "superhuman", "hey.com", "yahoo.mobile.client.android.mail", "fastmail")
+
+        /** Classifies a package name ("com.whatsapp") or a window title ("Inbox - Gmail - Chrome"). */
+        fun of(hint: String?): AppCategory {
+            val h = hint?.lowercase()?.takeIf { it.isNotBlank() } ?: return Other
+            return when {
+                email.any { it in h } -> Email
+                work.any { it in h } -> Work
+                personal.any { it in h } -> Personal
+                else -> Other
+            }
+        }
+    }
+}
+
+@Serializable
+enum class HistoryRetention(val label: String, val blurb: String) {
+    Keep("Keep", "Stored on this device until you delete it."),
+    Day("24 hours", "Older dictations are removed automatically."),
+    Never("Never", "Nothing is saved after it's typed."),
+}
+
+/** What a recording is for. */
+enum class VoiceIntent { Dictate, Command, Assistant, Translate }
 
 @Serializable
 enum class PillPosition(val label: String) { BottomLeft("Bottom left"), BottomCenter("Bottom center"), BottomRight("Bottom right"), TopCenter("Top center") }
@@ -111,3 +176,5 @@ val LANGUAGES: List<Pair<String?, String>> = listOf(
     "ms" to "Malay", "fil" to "Filipino", "sv" to "Swedish", "no" to "Norwegian", "da" to "Danish",
     "fi" to "Finnish", "el" to "Greek", "cs" to "Czech", "ro" to "Romanian", "hu" to "Hungarian",
 )
+
+fun languageName(code: String?): String = LANGUAGES.firstOrNull { it.first == code }?.second ?: code ?: "Auto-detect"

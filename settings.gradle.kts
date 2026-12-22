@@ -1,4 +1,4 @@
-rootProject.name = "vaani"
+rootProject.name = "helium"
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
 dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 include(":shared", ":desktopApp")

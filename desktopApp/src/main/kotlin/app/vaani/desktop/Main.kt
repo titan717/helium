@@ -33,10 +33,11 @@ import app.vaani.platform.DesktopFileStore
 import app.vaani.platform.DesktopRecorder
 import app.vaani.platform.DesktopSecretStore
 import app.vaani.platform.appDataDir
+import app.vaani.platform.OS
 import app.vaani.ui.AppController
 import app.vaani.ui.DictationPill
-import app.vaani.ui.VaaniApp
-import app.vaani.ui.VaaniTheme
+import app.vaani.ui.HeliumApp
+import app.vaani.ui.HeliumTheme
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.CoroutineScope
@@ -114,14 +115,15 @@ class DesktopDictation(private val repo: Repository, private val engine: Dictati
 
 fun main(args: Array<String>) {
     if (!acquireSingleInstance()) {
-        System.err.println("Vaani is already running. Look for it in your menu bar or system tray.")
+        System.err.println("Helium is already running. Look for it in your menu bar or system tray.")
         exitProcess(0)
     }
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val repo = Repository(DesktopFileStore(), DesktopSecretStore(), System::currentTimeMillis)
     val http = HttpClient(OkHttp) { vaaniDefaults() }
     val groq = GroqClient(http, repo::apiKey)
-    val engine = DictationEngine(repo, groq, { System.getenv("VAANI_TEST_AUDIO")?.takeIf { it.isNotBlank() }?.let { System.err.println("Vaani: VAANI_TEST_AUDIO is set; the microphone is replaced by a test file."); app.vaani.platform.FileRecorder(it) } ?: DesktopRecorder() }, scope, System::currentTimeMillis, DesktopCues::play)
+    val engine = DictationEngine(repo, groq, { System.getenv("VAANI_TEST_AUDIO")?.takeIf { it.isNotBlank() }?.let { System.err.println("Helium: VAANI_TEST_AUDIO is set; the microphone is replaced by a test file."); app.vaani.platform.FileRecorder(it) } ?: DesktopRecorder() }, scope, System::currentTimeMillis, DesktopCues::play)
+    engine.appResolver = { activeWindowTitle() }
     val hotkeys = HotkeyManager()
     val paster = Paster(hotkeys)
     val dictation = DesktopDictation(repo, engine, hotkeys, paster, scope)
@@ -137,23 +139,23 @@ fun main(args: Array<String>) {
             DesktopPlatformUi(repo, hotkeys, paster, onOnboardedCb = { }, onHotkeysChanged = { dictation.applyChords() })
         }
         val app = remember { AppController(repo, groq, engine, platform) }
-        val icon = remember { BitmapPainter(Thread.currentThread().contextClassLoader.getResourceAsStream("vaani.png")!!.use(::loadImageBitmap)) }
+        val icon = remember { BitmapPainter(Thread.currentThread().contextClassLoader.getResourceAsStream("helium.png")!!.use(::loadImageBitmap)) }
         val quit = { hotkeys.stop(); http.close(); exitApplication() }
 
-        if (trayOk) Tray(icon = icon, tooltip = "Vaani: hold ${platform.hotkeyLabel()} to dictate", onAction = { windowVisible = true }, menu = {
-            Item("Open Vaani", onClick = { windowVisible = true })
+        if (trayOk) Tray(icon = icon, tooltip = "Helium: hold ${platform.hotkeyLabel()} to dictate", onAction = { windowVisible = true }, menu = {
+            Item("Open Helium", onClick = { windowVisible = true })
             Item("Start / stop dictation", onClick = { dictation.toggleFromTray() })
             Separator()
-            Item("Quit Vaani", onClick = quit)
+            Item("Quit Helium", onClick = quit)
         })
 
         val state = rememberWindowState(size = DpSize(1100.dp, 760.dp), position = WindowPosition(Alignment.Center))
         Window(
             onCloseRequest = { if (trayOk && repo.settings.value.onboarded) windowVisible = false else quit() },
-            visible = windowVisible, state = state, title = "Vaani", icon = icon,
+            visible = windowVisible, state = state, title = "Helium", icon = icon,
         ) {
             window.minimumSize = java.awt.Dimension(420, 560)
-            VaaniApp(app)
+            HeliumApp(app)
         }
 
         Overlay(app)
@@ -165,7 +167,7 @@ private fun Overlay(app: AppController) {
     val st by app.engine.state.collectAsState()
     val settings by app.repo.settings.collectAsState()
     val visible = st !is DictationState.Idle
-    val w = 420; val h = 84
+    val w = 460; val h = 96
     val pos = remember(settings.pillPosition) {
         val b = runCatching { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull() ?: java.awt.Rectangle(0, 0, 1280, 800)
         val x = when (settings.pillPosition) {
@@ -179,11 +181,11 @@ private fun Overlay(app: AppController) {
     val ws = rememberWindowState(size = DpSize(w.dp, h.dp), position = pos)
     LaunchedEffect(pos) { ws.position = pos }
     Window(
-        onCloseRequest = {}, visible = visible, state = ws, title = "Vaani dictation",
+        onCloseRequest = {}, visible = visible, state = ws, title = "Helium dictation",
         undecorated = true, transparent = true, alwaysOnTop = true, focusable = false, resizable = false,
     ) {
         LaunchedEffect(Unit) { window.focusableWindowState = false; window.isAutoRequestFocus = false }
-        VaaniTheme(settings.theme) {
+        HeliumTheme(settings.theme) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 val hint = (st as? DictationState.Listening)?.let { l ->
                     when {
@@ -197,3 +199,17 @@ private fun Overlay(app: AppController) {
         }
     }
 }
+
+/** Best-effort title of the frontmost window, used to pick a per-app style. Never blocks dictation. */
+private fun activeWindowTitle(): String? = runCatching {
+    val cmd = when {
+        OS.isMac -> listOf("osascript", "-e", "tell application \"System Events\" to get name of first application process whose frontmost is true")
+        OS.isWindows -> listOf("powershell", "-NoProfile", "-NonInteractive", "-Command",
+            "Add-Type -Name W -Namespace H -MemberDefinition '[DllImport(\"user32.dll\")]public static extern System.IntPtr GetForegroundWindow();[DllImport(\"user32.dll\")]public static extern int GetWindowText(System.IntPtr h,System.Text.StringBuilder s,int n);';" +
+                "\$b=New-Object System.Text.StringBuilder 512;[void][H.W]::GetWindowText([H.W]::GetForegroundWindow(),\$b,512);\$b.ToString()")
+        else -> listOf("xdotool", "getactivewindow", "getwindowname")
+    }
+    val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
+    if (!p.waitFor(1500, java.util.concurrent.TimeUnit.MILLISECONDS)) { p.destroyForcibly(); return null }
+    p.inputStream.bufferedReader().readText().trim().takeIf { it.isNotEmpty() && p.exitValue() == 0 }
+}.getOrNull()

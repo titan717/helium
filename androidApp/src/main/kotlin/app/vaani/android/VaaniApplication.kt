@@ -30,6 +30,8 @@ class VaaniApplication : Application() {
         val http = HttpClient(OkHttp) { vaaniDefaults() }
         val groq = GroqClient(http, repo::apiKey)
         val engine = DictationEngine(repo, groq, { AndroidRecorder() }, scope, System::currentTimeMillis, AndroidCues::play)
+        // Per-app styles: the app that owns the focused field, falling back to nothing.
+        engine.appResolver = { VaaniAccessibilityService.focus.value?.packageName }
         platform = AndroidPlatformUi(this, repo)
         controller = AppController(repo, groq, engine, platform)
     }
