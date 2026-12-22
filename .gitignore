@@ -10,3 +10,7 @@ local.properties
 keystore.b64
 .kotlin/
 .vercel
+
+web/node_modules/
+web/dist/
+web/.vercel/

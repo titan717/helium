@@ -32,11 +32,15 @@ object OS {
 
 fun appDataDir(): File {
     val home = System.getProperty("user.home")
-    val dir = when {
-        OS.isWindows -> File(System.getenv("APPDATA") ?: "$home\\AppData\\Roaming", "Vaani")
-        OS.isMac -> File(home, "Library/Application Support/Vaani")
-        else -> File(System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotBlank() } ?: "$home/.local/share", "vaani")
+    fun at(name: String) = when {
+        OS.isWindows -> File(System.getenv("APPDATA") ?: "$home\\AppData\\Roaming", name.replaceFirstChar { it.uppercase() })
+        OS.isMac -> File(home, "Library/Application Support/" + name.replaceFirstChar { it.uppercase() })
+        else -> File(System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotBlank() } ?: "$home/.local/share", name)
     }
+    val dir = at("helium")
+    // v1 was called Vaani: move its data over once so settings, history and the dictionary survive the rename.
+    val legacy = at("vaani")
+    if (!dir.exists() && legacy.isDirectory) runCatching { if (!legacy.renameTo(dir)) legacy.copyRecursively(dir, overwrite = false) }
     dir.mkdirs()
     restrict(dir, dir = true)
     return dir
@@ -136,12 +140,12 @@ class DesktopRecorder : Recorder {
         val l = try {
             (AudioSystem.getLine(info) as TargetDataLine).also { it.open(format, 3200); it.start() }
         } catch (e: Exception) {
-            throw MicrophoneException(if (OS.isMac) "Microphone blocked. Allow Vaani in System Settings → Privacy & Security → Microphone." else "Couldn't open the microphone: ${e.message}")
+            throw MicrophoneException(if (OS.isMac) "Microphone blocked. Allow Helium in System Settings → Privacy & Security → Microphone." else "Couldn't open the microphone: ${e.message}")
         }
         line = l
         running = true
         buffer.reset(); peak = 0f
-        worker = thread(name = "vaani-mic", isDaemon = true) {
+        worker = thread(name = "helium-mic", isDaemon = true) {
             val chunk = ByteArray(1600) // 50 ms
             while (running) {
                 val n = l.read(chunk, 0, chunk.size)
@@ -170,7 +174,7 @@ class DesktopRecorder : Recorder {
 /** Short synthesised cues; no audio assets to ship. */
 object DesktopCues {
     fun play(cue: Cue) {
-        thread(isDaemon = true, name = "vaani-cue") {
+        thread(isDaemon = true, name = "helium-cue") {
             runCatching {
                 val (f1, f2) = when (cue) { Cue.Start -> 660.0 to 990.0; Cue.Stop -> 880.0 to 587.0; Cue.Error -> 330.0 to 247.0 }
                 val rate = 44100

@@ -11,7 +11,7 @@ import kotlin.random.Random
 
 sealed interface DictationState {
     data object Idle : DictationState
-    data class Listening(val level: Float, val startedAt: Long, val command: Boolean, val handsFree: Boolean) : DictationState
+    data class Listening(val level: Float, val startedAt: Long, val command: Boolean, val handsFree: Boolean, val intent: VoiceIntent = VoiceIntent.Dictate) : DictationState
     data class Working(val stage: String, val command: Boolean) : DictationState
     data class Done(val text: String, val inserted: Boolean, val note: String? = null) : DictationState
     data class Failed(val message: String, val canRetry: Boolean, val needsKey: Boolean = false) : DictationState
@@ -46,12 +46,21 @@ class DictationEngine(
     private var commandSelection: String? = null
     private var sink: TextSink? = null
     private var resetJob: Job? = null
+    private var intent: VoiceIntent = VoiceIntent.Dictate
+    private var appHint: String? = null
+
+    /** Optional: platforms can report where the user is typing (package name or window title). */
+    var appResolver: (suspend () -> String?)? = null
 
     val isListening: Boolean get() = _state.value is DictationState.Listening
     val isBusy: Boolean get() = _state.value is DictationState.Listening || _state.value is DictationState.Working
 
-    /** Starts listening. [selection] non-null enables Command Mode, where speech is an edit instruction. */
-    fun start(target: TextSink, selection: String? = null, handsFree: Boolean = false) {
+    /**
+     * Starts listening. [selection] non-null enables Command Mode, where speech is an edit instruction.
+     * [voiceIntent] Assistant writes a reply or message from a spoken request (using [selection] as context);
+     * Translate dictates and translates into the user's translate language.
+     */
+    fun start(target: TextSink, selection: String? = null, handsFree: Boolean = false, voiceIntent: VoiceIntent? = null, hint: String? = null) {
         if (isBusy) return
         resetJob?.cancel()
         if (!repo.hasKey.value) {
@@ -60,7 +69,10 @@ class DictationEngine(
             return
         }
         sink = target
-        commandSelection = selection
+        intent = voiceIntent ?: if (selection != null) VoiceIntent.Command else VoiceIntent.Dictate
+        commandSelection = if (intent == VoiceIntent.Command) selection else selection?.takeIf { intent == VoiceIntent.Assistant }
+        appHint = hint
+        if (hint == null) appResolver?.let { r -> scope.launch { appHint = runCatching { r() }.getOrNull() } }
         val r = recorderFactory()
         try {
             val started = now()
@@ -69,7 +81,7 @@ class DictationEngine(
                 if (s is DictationState.Listening) _state.value = s.copy(level = Levels.display(lvl))
             }
             recorder = r
-            _state.value = DictationState.Listening(0f, started, selection != null, handsFree)
+            _state.value = DictationState.Listening(0f, started, intent == VoiceIntent.Command, handsFree, intent)
             if (repo.settings.value.playSounds) playCue(Cue.Start)
         } catch (e: Throwable) {
             _state.value = DictationState.Failed(e.message ?: "Microphone unavailable.", canRetry = false)
@@ -102,7 +114,9 @@ class DictationEngine(
         if (repo.settings.value.playSounds) playCue(Cue.Stop)
         val target = sink ?: return
         val selection = commandSelection
-        job = scope.launch { process(rec, target, selection, existing = null) }
+        val i = intent
+        val hint = appHint
+        job = scope.launch { process(rec, target, selection, existing = null, voiceIntent = i, hint = hint) }
     }
 
     /** Re-runs a failed history item using its retained audio. */
@@ -113,9 +127,12 @@ class DictationEngine(
         job = scope.launch { process(Recording(pcm, peak = Levels.peak(pcm)), target, null, existing = item) }
     }
 
-    private suspend fun process(rec: Recording, target: TextSink, selection: String?, existing: HistoryItem?) {
-        val settings = repo.settings.value
-        val command = selection != null
+    private suspend fun process(rec: Recording, target: TextSink, selection: String?, existing: HistoryItem?, voiceIntent: VoiceIntent = VoiceIntent.Dictate, hint: String? = null) {
+        val base = repo.settings.value
+        val category = AppCategory.of(hint)
+        val style = base.styleFor(category)
+        val settings = base.copy(cleanupMode = style.mode, tone = style.tone)
+        val command = voiceIntent == VoiceIntent.Command || (selection != null && voiceIntent == VoiceIntent.Dictate)
         if (rec.durationMillis < 300) {
             _state.value = DictationState.Empty
             scheduleReset(1200)
@@ -134,7 +151,14 @@ class DictationEngine(
                 return
             }
             var note: String? = null
-            val final: String = if (command) {
+            val final: String = if (voiceIntent == VoiceIntent.Assistant) {
+                _state.value = DictationState.Working("Writing", false)
+                TextRules.sanitizeModelOutput(groqChat(settings, Prompts.assistantSystem(category, settings.tone), Prompts.assistantUser(selection.orEmpty(), raw)), "")
+            } else if (voiceIntent == VoiceIntent.Translate) {
+                _state.value = DictationState.Working("Translating", false)
+                val lang = languageName(settings.translateLanguage())
+                TextRules.applyDictionary(TextRules.sanitizeModelOutput(groqChat(settings, Prompts.translateSystem(lang, repo.dictionary.value), Prompts.cleanupUser(raw)), raw), repo.dictionary.value)
+            } else if (command) {
                 _state.value = DictationState.Working("Editing", true)
                 TextRules.sanitizeModelOutput(groqChat(settings, Prompts.COMMAND_SYSTEM, Prompts.commandUser(selection.orEmpty(), raw)), selection.orEmpty() + raw)
             } else {
@@ -167,7 +191,7 @@ class DictationEngine(
             val item = HistoryItem(
                 id = id, createdAtMillis = existing?.createdAtMillis ?: now(), rawText = raw, finalText = final,
                 durationMillis = rec.durationMillis, latencyMillis = latency, mode = settings.cleanupMode,
-                language = settings.language, kind = if (command) "command" else "dictation",
+                language = settings.language, kind = when { voiceIntent == VoiceIntent.Assistant -> "assistant"; voiceIntent == VoiceIntent.Translate -> "translate"; command -> "command"; else -> "dictation" },
             )
             if (existing != null) repo.replaceHistory(item) else repo.addHistory(item)
             _state.value = DictationState.Done(final, inserted, note ?: if (!inserted) "Copied to clipboard. Paste with Ctrl/Cmd+V." else null)

@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import app.vaani.core.Repository
@@ -37,17 +38,20 @@ class AndroidPlatformUi(private val ctx: Context, private val repo: Repository) 
     }
 
     override val permissions: List<PermissionStep> = buildList {
-        add(PermissionStep("mic", "Microphone", "Vaani listens only while the bubble is active. Audio goes to Groq for transcription and isn't stored.",
+        add(PermissionStep("mic", "Microphone", "Helium listens only while the orb is lit. Audio goes straight to Groq with your key and is never stored.",
             "Allow", isGranted = { has(Manifest.permission.RECORD_AUDIO) }, request = { requestPerm(Manifest.permission.RECORD_AUDIO) }))
-        add(PermissionStep("overlay", "Display over other apps", "Shows the small Vaani bubble on top of the app you're typing in.",
+        add(PermissionStep("overlay", "Display over other apps", "Lets the Helium bubble float next to the text box you're typing in, in any app.",
             "Open settings", isGranted = { Settings.canDrawOverlays(ctx) },
             request = { openSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}"))) }))
-        add(PermissionStep("a11y", "Vaani typing (Accessibility)",
-            "Types your words into the focused text box. It skips password fields and never reads your screen. On Android 13+, if the switch is greyed out: App info → ⋮ → Allow restricted settings.",
+        add(PermissionStep("a11y", "Helium typing (Accessibility)",
+            "Types your words into the focused text box and shows the bubble only there. It skips password fields and never reads what's on your screen. On Android 13+, if the switch is greyed out: App info → ⋮ → Allow restricted settings.",
             "Open settings", isGranted = { accessibilityEnabled() },
             request = { openSettings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }))
-        if (Build.VERSION.SDK_INT >= 33) add(PermissionStep("notif", "Notifications", "Shows the ongoing \"Vaani is ready\" notification that keeps the bubble alive.",
+        if (Build.VERSION.SDK_INT >= 33) add(PermissionStep("notif", "Notifications", "Shows the quiet \"Helium is ready\" notification that keeps the bubble alive.",
             "Allow", isGranted = { has(Manifest.permission.POST_NOTIFICATIONS) }, request = { requestPerm(Manifest.permission.POST_NOTIFICATIONS) }, optional = true))
+        add(PermissionStep("battery", "Run in the background", "Stops Android from putting the bubble to sleep, so it's there the moment you tap a text box.",
+            "Allow", isGranted = { ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName) },
+            request = { openSettings(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}"))) }, optional = true))
     }
 
     fun accessibilityEnabled(): Boolean {
@@ -63,7 +67,7 @@ class AndroidPlatformUi(private val ctx: Context, private val repo: Repository) 
 
     override fun copyToClipboard(text: String) {
         val cm = ctx.getSystemService(ClipboardManager::class.java)
-        cm.setPrimaryClip(ClipData.newPlainText("Vaani", text))
+        cm.setPrimaryClip(ClipData.newPlainText("Helium", text))
     }
 
     override fun bubbleEnabled(): Boolean = prefs.getBoolean("bubble", true)

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="a11y_description">Lets Vaani type your dictated text into the text field you have selected. Vaani only acts when you tap its bubble. It does not read or store what is on your screen, and it skips password fields.</string>
+    <string name="app_name">Helium</string>
+    <string name="a11y_description">Lets Helium type your dictated text into the text field you have selected, and show its bubble only while a text field is focused. Helium notes which app is in front and whether the field is a search box, so it can match your style. It never reads or stores what is on your screen, and it skips password fields.</string>
 </resources>

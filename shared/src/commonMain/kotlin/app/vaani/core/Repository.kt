@@ -60,9 +60,47 @@ class Repository(private val files: FileStore, val secrets: SecretStore, private
         save("settings.json", Settings.serializer(), _settings.value)
     }
 
+    init { migrate(); pruneHistory() }
+
+    /** v1 to v2: carry "save history off" over to the new retention setting. */
+    private fun migrate() {
+        val s = _settings.value
+        if (s.schema < 2) {
+            updateSettings { it.copy(schema = 2, historyRetention = if (!it.saveHistory) HistoryRetention.Never else it.historyRetention) }
+        }
+        if (_dictionary.value.any { it.word == "Vaani" } && _dictionary.value.none { it.word == "Helium" }) {
+            setDictionary(_dictionary.value.map { if (it.word == "Vaani") DictionaryEntry("Helium", it.misspellings) else it })
+        }
+    }
+
+    /** Applies the retention setting. Failed items with retry audio are kept until retried or deleted. */
+    fun pruneHistory() {
+        val r = _settings.value.historyRetention
+        val cutoff = now() - 24L * 60 * 60 * 1000
+        val keep = _history.value.filter { item ->
+            when (r) {
+                HistoryRetention.Keep -> true
+                HistoryRetention.Day -> item.createdAtMillis >= cutoff
+                HistoryRetention.Never -> item.error != null && item.audioPath != null
+            }
+        }
+        if (keep.size != _history.value.size) {
+            (_history.value - keep.toSet()).forEach { it.audioPath?.let(files::delete) }
+            _history.value = keep
+            persistHistory()
+        }
+    }
+
+    fun setRetention(r: HistoryRetention) {
+        updateSettings { it.copy(historyRetention = r, saveHistory = r != HistoryRetention.Never) }
+        pruneHistory()
+    }
+
     fun addHistory(item: HistoryItem) {
-        if (!_settings.value.saveHistory && item.error == null) return
+        val r = _settings.value.historyRetention
+        if ((!_settings.value.saveHistory || r == HistoryRetention.Never) && item.error == null) return
         _history.update { (listOf(item) + it).take(MAX_HISTORY) }
+        if (r == HistoryRetention.Day) pruneHistory()
         persistHistory()
     }
 
@@ -137,7 +175,7 @@ class Repository(private val files: FileStore, val secrets: SecretStore, private
         const val MAX_HISTORY = 2000
         const val MAX_IMPORT_CHARS = 5_000_000
         const val MAX_ENTRIES = 1000
-        val DEFAULT_DICTIONARY = listOf(DictionaryEntry("Vaani"), DictionaryEntry("Groq", listOf("grok", "grock")))
+        val DEFAULT_DICTIONARY = listOf(DictionaryEntry("Helium"), DictionaryEntry("Groq", listOf("grok", "grock")))
     }
 }
 

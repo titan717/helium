@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Modifier
-import app.vaani.ui.VaaniApp
+import app.vaani.ui.HeliumApp
 
 class MainActivity : ComponentActivity() {
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -19,12 +19,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = (application as VaaniApplication)
         app.platform.attach(this) { perm -> permissionLauncher.launch(perm) }
-        setContent { Box(Modifier.fillMaxSize().safeDrawingPadding()) { VaaniApp(app.controller) } }
+        setContent { Box(Modifier.fillMaxSize().safeDrawingPadding()) { HeliumApp(app.controller) } }
     }
 
     override fun onResume() {
         super.onResume()
-        // A microphone foreground service may only start while Vaani is in the foreground.
+        // A microphone foreground service may only start while Helium is in the foreground.
         val app = application as VaaniApplication
         if (app.controller.repo.settings.value.onboarded) app.platform.ensureBubble()
     }

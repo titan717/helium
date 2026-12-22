@@ -9,15 +9,41 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import app.vaani.core.TextRules
 
+/** Where the user's cursor is: which app, and what kind of field. Never the field's text. */
+data class FieldFocus(val packageName: String, val search: Boolean)
+
 /**
- * Inserts dictated text into the focused editable field. It ignores all accessibility events
- * and only queries the focused node when the user finishes a dictation.
+ * Inserts dictated text into the focused editable field. From focus events it only notes whether an
+ * editable, non-password field is focused and which app owns it, so the bubble can appear there.
+ * It never reads or stores the text on screen.
  */
 class VaaniAccessibilityService : AccessibilityService() {
-    override fun onServiceConnected() { instance = this }
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    override fun onServiceConnected() { instance = this; refresh(null) }
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        event ?: return
+        when (event.eventType) {
+            AccessibilityEvent.TYPE_VIEW_FOCUSED, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> refresh(event)
+        }
+    }
     override fun onInterrupt() {}
-    override fun onDestroy() { if (instance === this) instance = null; super.onDestroy() }
+    override fun onDestroy() { if (instance === this) instance = null; focus.value = null; super.onDestroy() }
+
+    private fun refresh(event: AccessibilityEvent?) {
+        val node = runCatching {
+            event?.source?.takeIf { event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED && it.isEditable }
+                ?: rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        }.getOrNull()
+        val pkg = node?.packageName?.toString()
+        focus.value = if (node == null || !node.isEditable || node.isPassword || pkg == null || pkg == packageName) null
+        else FieldFocus(pkg, isSearch(node))
+    }
+
+    private fun isSearch(n: AccessibilityNodeInfo): Boolean {
+        val id = n.viewIdResourceName.orEmpty().lowercase()
+        val cls = n.className?.toString().orEmpty()
+        val hint = if (Build.VERSION.SDK_INT >= 26) n.hintText?.toString().orEmpty().lowercase() else ""
+        return "search" in id || "query" in id || "Search" in cls || hint.startsWith("search")
+    }
 
     private fun focusedEditable(): AccessibilityNodeInfo? {
         val n = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
@@ -62,5 +88,7 @@ class VaaniAccessibilityService : AccessibilityService() {
     companion object {
         @Volatile var instance: VaaniAccessibilityService? = null
             private set
+        /** The focused text field, or null when no editable, non-password field has focus. */
+        val focus = kotlinx.coroutines.flow.MutableStateFlow<FieldFocus?>(null)
     }
 }
